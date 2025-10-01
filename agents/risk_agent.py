@@ -16,7 +16,7 @@ class RiskAgent(AutonomousBaseAgent):
     """
 
     def __init__(self, agent_id: str, listen_port: int, peer_urls: List[str]):
-        capabilities = ["risk", "risk_query", "compliance_check", "exposure", "var", "volatility"]
+        capabilities = ["risk_assessment", "portfolio_monitoring", "risk_alerts", "trading_voter"]
         super().__init__(agent_id, listen_port, peer_urls, capabilities)
         self.policy = None
 
@@ -49,6 +49,83 @@ class RiskAgent(AutonomousBaseAgent):
         self.is_loading_complete = True
         self._ready = True
         logger.info(f"{self.agent_id}: Risk monitoring active (EWMA+VaR online)")
+        
+        base_on_propose = getattr(self, '_on_propose', None)
+        async def on_propose_vote(message: Dict[str, Any]):
+            if base_on_propose:
+                await base_on_propose(message)
+            
+            # Vote on trading proposals
+            await self._vote_on_trading_proposal(message)
+        
+        self._on_propose = on_propose_vote
+        logger.info(f"{self.agent_id}: Enabled voting on trading proposals")
+
+    async def _vote_on_trading_proposal(self, message: Dict[str, Any]):
+        """Vote on trading proposals based on risk assessment"""
+        try:
+            result = message.get("result", {})
+            symbol = result.get("symbol")
+            action = result.get("action", 0)
+            proposal_confidence = result.get("confidence", 0.5)
+            
+            if not symbol:
+                return
+            
+            # Calculate risk-based vote
+            decision = "REFUSE"  # Default conservative
+            voter_confidence = 0.5
+            
+            # Get current portfolio exposure (simplified)
+            current_exposure = getattr(self, 'total_exposure', 0.0)
+            risk_tolerance = 0.7  # Maximum exposure tolerance
+            
+            if action == 1:  # BUY action
+                # Check if buying increases risk too much
+                estimated_new_exposure = current_exposure + 0.1  # Assume 10% position
+                
+                if estimated_new_exposure < risk_tolerance:
+                    decision = "AGREE"
+                    voter_confidence = min(0.8, 0.7 - (estimated_new_exposure / risk_tolerance) * 0.3)
+                else:
+                    decision = "REFUSE"  # Too much risk
+                    voter_confidence = 0.7
+                    
+            elif action == 2:  # SELL action
+                # Selling reduces risk - generally good
+                if current_exposure > 0.3:  # If we have significant exposure
+                    decision = "AGREE"
+                    voter_confidence = min(0.8, 0.5 + (current_exposure / risk_tolerance) * 0.3)
+                else:
+                    decision = "AGREE" if proposal_confidence > 0.5 else "REFUSE"
+                    voter_confidence = 0.6
+                    
+            else:  # HOLD action - always safe from risk perspective
+                decision = "AGREE"
+                voter_confidence = 0.8
+            
+            # Send vote message
+            vote_msg = self._wrap_semantic(
+                performative="VOTE",
+                query="trade_vote",
+                result={
+                    "proposal": result,
+                    "decision": decision,
+                    "voter_confidence": voter_confidence,
+                    "current_exposure": current_exposure,
+                    "reasoning": f"risk_based_vote_for_{['HOLD','BUY','SELL'][action]}"
+                },
+                ttl=1,
+                confidence=voter_confidence,
+                reasoning=[f"risk_analysis_{decision.lower()}"],
+                mtype="vote"
+            )
+            await self._emit_semantic(vote_msg)
+            
+            logger.info(f"{self.agent_id}: Voted {decision} on {symbol} {['HOLD','BUY','SELL'][action]} (exposure={current_exposure:.3f}, confidence={voter_confidence:.3f})")
+            
+        except Exception as e:
+            logger.debug(f"{self.agent_id}: Error voting on trading proposal: {e}")
         
     async def is_ready(self):
         return getattr(self, "_ready", False)

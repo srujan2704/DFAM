@@ -1,0 +1,94 @@
+{
+  "market_data": {
+    "status": "PASSED",
+    "shape": [
+      874,
+      25
+    ],
+    "symbols": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "BNBUSDT",
+      "XRPUSDT",
+      "DOGEUSDT",
+      "ADAUSDT",
+      "MATICUSDT",
+      "LTCUSDT",
+      "TRXUSDT",
+      "DOTUSDT",
+      "SOLUSDT",
+      "AVAXUSDT",
+      "XMRUSDT",
+      "ATOMUSDT",
+      "ETCUSDT",
+      "BCHUSDT",
+      "XLMUSDT",
+      "ALGOUSDT",
+      "VETUSDT",
+      "FILUSDT",
+      "NEARUSDT",
+      "EOSUSDT",
+      "HBARUSDT",
+      "THETAUSDT"
+    ],
+    "date_column": [
+      "date"
+    ],
+    "sample_prices": {
+      "BTCUSDT": {
+        "count": 874,
+        "min": 10241.46,
+        "max": 67525.83,
+        "mean": 34478.82274599542
+      },
+      "ETHUSDT": {
+        "count": 874,
+        "min": 320.72,
+        "max": 4807.98,
+        "mean": 2119.395972540046
+      },
+      "BNBUSDT": {
+        "count": 874,
+        "min": 0.0,
+        "max": 676.15,
+        "mean": 311.1237437070938
+      }
+    }
+  },
+  "sentiment_data": {
+    "status": "PASSED",
+    "shape": [
+      875,
+      3
+    ],
+    "columns": [
+      "text",
+      "sentiment_score",
+      "matched_symbol"
+    ],
+    "sentiment_stats": {
+      "count": 875,
+      "min": -0.991,
+      "max": 0.999,
+      "mean": -0.010522285714285715,
+      "std": 0.5868143706693459
+    },
+    "symbol_distribution": {
+      "HBARUSDT": 39,
+      "BTCUSDT": 38,
+      "ALGOUSDT": 38,
+      "LTCUSDT": 37,
+      "ATOMUSDT": 37,
+      "DOTUSDT": 37,
+      "VETUSDT": 37,
+      "BNBUSDT": 36,
+      "MATICUSDT": 36,
+      "ADAUSDT": 36
+    }
+  },
+  "overall": {
+    "compatible": true,
+    "market_ready": true,
+    "sentiment_ready": true
+  }
+}
